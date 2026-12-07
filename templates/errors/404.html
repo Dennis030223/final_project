@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Page not found &middot; OJT Manager{% endblock %}
+{% block content %}
+<div class="auth-shell">
+  <div class="ojt-card p-4 p-md-5 text-center" style="max-width:560px;">
+    <div class="display-4 fw-bold text-warning mb-2">404</div>
+    <h1 class="h4 page-heading">Page not found</h1>
+    <p class="text-secondary mb-4">The page you are looking for does not exist or was moved.</p>
+    <a href="{% url 'home' %}" class="btn btn-primary">Back to dashboard</a>
+  </div>
+</div>
+{% endblock %}

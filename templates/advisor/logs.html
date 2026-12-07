@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Log Reviews &middot; OJT Manager{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <h1 class="h3 page-heading mb-1">Daily log reviews</h1>
+    <p class="page-subheading mb-0">Approve rendered hours or reject with remarks. Updates are applied asynchronously.</p>
+  </div>
+  {% if student_filter %}
+    <div class="d-flex align-items-center gap-2">
+      <span class="badge text-bg-light border">Student: {{ student_filter }}</span>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'advisor_logs' %}?status={{ status_filter|urlencode }}">Clear</a>
+    </div>
+  {% endif %}
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for value, label in status_choices %}
+    <a class="btn btn-sm {% if status_filter == value %}btn-primary{% else %}btn-outline-primary{% endif %}"
+       href="?status={{ value|urlencode }}{% if student_filter %}&student={{ student_filter|urlencode }}{% endif %}">
+      {{ label }}
+    </a>
+  {% endfor %}
+</div>
+
+<div class="ojt-card">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Student</th>
+          <th>Date</th>
+          <th>In / Out</th>
+          <th>Hours</th>
+          <th>Tasks</th>
+          <th>Status</th>
+          <th>Remarks</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody id="advisorLogsBody">
+        {% for log in logs %}
+          <tr id="log-row-{{ log.pk }}" data-log-id="{{ log.pk }}"
+              class="{% if log.status != 'PENDING' %}row-muted{% endif %}">
+            <td class="text-nowrap">
+              <div class="fw-semibold small">{{ log.student.student_number }}</div>
+              <div class="small text-secondary">{{ log.student.user.full_name }}</div>
+            </td>
+            <td class="text-nowrap small">{{ log.work_date|date:"M d, Y" }}</td>
+            <td class="text-nowrap small">{{ log.clock_in|time:"H:i" }} &ndash; {{ log.clock_out|time:"H:i" }}</td>
+            <td class="fw-semibold small text-nowrap">{{ log.hours_rendered|floatformat:2 }}h</td>
+            <td class="small text-truncate-cell" title="{{ log.tasks }}">{{ log.tasks }}</td>
+            <td class="js-log-status">
+              {% include "partials/status_badge.html" with status=log.status label=log.get_status_display %}
+            </td>
+            <td class="small text-truncate-cell text-secondary js-log-remarks">{{ log.remarks|default:"—" }}</td>
+            <td class="text-end js-log-action">
+              {% if log.status == 'PENDING' %}
+                <button type="button" class="btn btn-sm btn-primary js-review-log"
+                        data-review-url="{% url 'advisor_log_review_api' log.pk %}"
+                        data-student="{{ log.student.student_number }}"
+                        data-name="{{ log.student.user.full_name }}"
+                        data-date="{{ log.work_date|date:'M d, Y' }}"
+                        data-hours="{{ log.hours_rendered|floatformat:2 }}"
+                        data-tasks="{{ log.tasks }}">
+                  Review
+                </button>
+              {% else %}
+                <span class="small text-secondary">{{ log.reviewed_by.full_name|default:"Reviewed" }}</span>
+              {% endif %}
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="8" class="empty-state">No logs found for this filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Review modal -->
+<div class="modal fade" id="reviewLogModal" tabindex="-1" aria-labelledby="reviewLogModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <form id="reviewLogForm">
+        <div class="modal-header">
+          <h2 class="modal-title h5" id="reviewLogModalLabel">Review daily log</h2>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div id="reviewLogError" class="alert alert-danger d-none"></div>
+          <dl class="row small mb-3">
+            <dt class="col-4 text-secondary">Student</dt><dd class="col-8" id="rlStudent">&mdash;</dd>
+            <dt class="col-4 text-secondary">Name</dt><dd class="col-8" id="rlName">&mdash;</dd>
+            <dt class="col-4 text-secondary">Date</dt><dd class="col-8" id="rlDate">&mdash;</dd>
+            <dt class="col-4 text-secondary">Hours</dt><dd class="col-8" id="rlHours">&mdash;</dd>
+          </dl>
+          <div class="mb-3">
+            <div class="form-label">Tasks rendered</div>
+            <div class="border rounded-3 p-2 small bg-light" id="rlTasks" style="white-space:pre-wrap;">&mdash;</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="rlAction">Decision</label>
+            <select class="form-select" id="rlAction" name="action" required>
+              <option value="approve">Approve rendered hours</option>
+              <option value="reject">Reject</option>
+            </select>
+          </div>
+          <div class="mb-2">
+            <label class="form-label" for="rlRemarks">Remarks</label>
+            <textarea class="form-control" id="rlRemarks" name="remarks" rows="3" maxlength="1000"
+                      placeholder="Required when rejecting."></textarea>
+            <div class="invalid-feedback" id="rlRemarksError">Remarks are required when rejecting.</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="rlSubmit">Submit review</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/advisor_logs.js' %}"></script>
+{% endblock %}

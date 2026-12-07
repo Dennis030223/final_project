@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Advisor Dashboard &middot; OJT Manager{% endblock %}
+
+{% block content %}
+<div id="advisorDashboard" data-api-url="{% url 'advisor_dashboard_api' %}">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+      <h1 class="h3 page-heading mb-1">Advisor dashboard</h1>
+      <p class="page-subheading mb-0">{{ user.full_name }} &middot; Faculty Advisor / Industry Mentor</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{% url 'advisor_logs' %}" class="btn btn-primary btn-sm">Review logs</a>
+      <a href="{% url 'advisor_submissions' %}" class="btn btn-outline-primary btn-sm">Grade submissions</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+      <div class="ojt-card stat-card p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="stat-label">Advisees</div>
+            <div class="stat-value">{{ advisee_count }}</div>
+          </div>
+          <div class="stat-icon">ST</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="ojt-card stat-card stat-accent-amber p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="stat-label">Pending logs</div>
+            <div class="stat-value">{{ pending_log_total }}</div>
+          </div>
+          <div class="stat-icon">HR</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="ojt-card stat-card stat-accent-navy p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="stat-label">Awaiting grades</div>
+            <div class="stat-value">{{ pending_submission_total }}</div>
+          </div>
+          <div class="stat-icon">GR</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-6 col-lg-3">
+      <div class="ojt-card stat-card stat-accent-danger p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-start">
+          <div>
+            <div class="stat-label">High risk</div>
+            <div class="stat-value" id="highRiskCount">{{ risk_counts.high }}</div>
+          </div>
+          <div class="stat-icon">!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-8">
+      <div class="ojt-card p-3 p-md-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div class="fw-bold text-navy">Approved hours by student</div>
+          <a href="{% url 'advisor_students' %}" class="btn btn-sm btn-outline-primary">Open student tracker</a>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="advisorHoursChart" aria-label="Approved hours per student" role="img"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="ojt-card p-3 p-md-4 h-100">
+        <div class="fw-bold text-navy mb-2">Risk distribution</div>
+        <div class="chart-wrap chart-sm">
+          <canvas id="advisorRiskChart" aria-label="Risk distribution" role="img"></canvas>
+        </div>
+        <div class="d-flex justify-content-around small mt-2">
+          <span><span class="badge-status badge-risk-low">Low</span></span>
+          <span><span class="badge-status badge-risk-medium">Medium</span></span>
+          <span><span class="badge-status badge-risk-high">High</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="ojt-card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center py-3">
+          <span>Logs awaiting review</span>
+          <a href="{% url 'advisor_logs' %}" class="small">Open queue</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead><tr><th>Student</th><th>Date</th><th>Hours</th><th>Tasks</th></tr></thead>
+            <tbody>
+              {% for log in pending_logs %}
+                <tr>
+                  <td class="small fw-semibold text-nowrap">{{ log.student.student_number }}</td>
+                  <td class="small text-nowrap">{{ log.work_date|date:"M d" }}</td>
+                  <td class="small fw-semibold">{{ log.hours_rendered|floatformat:2 }}h</td>
+                  <td class="small text-truncate-cell text-secondary">{{ log.tasks }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="empty-state">No logs waiting for review.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="ojt-card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center py-3">
+          <span>Submissions awaiting grades</span>
+          <a href="{% url 'advisor_submissions' %}" class="small">Open queue</a>
+        </div>
+        <ul class="list-group list-group-flush list-hover">
+          {% for sub in pending_submissions %}
+            <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
+              <div>
+                <div class="fw-semibold small">{{ sub.title }}</div>
+                <div class="small text-secondary">
+                  {{ sub.student.student_number }} &middot; {{ sub.get_kind_display }}
+                  {% if sub.week_number %}&middot; Week {{ sub.week_number }}{% endif %}
+                </div>
+              </div>
+              <a href="{{ sub.get_download_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">PDF</a>
+            </li>
+          {% empty %}
+            <li class="list-group-item empty-state">No submissions waiting for grades.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/advisor_dashboard.js' %}"></script>
+{% endblock %}

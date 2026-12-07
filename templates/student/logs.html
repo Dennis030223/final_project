@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Daily Logs &middot; OJT Manager{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <h1 class="h3 page-heading mb-1">Daily task logs</h1>
+    <p class="page-subheading mb-0">Clock in/out and describe the tasks you rendered. Hours are calculated automatically.</p>
+  </div>
+  <span class="badge text-bg-light border">
+    Placement: {{ profile.start_date|date:"M d, Y" }} &ndash; {{ profile.end_date|date:"M d, Y" }}
+  </span>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="ojt-card p-3 p-md-4">
+      <h2 class="h6 fw-bold text-navy mb-3">Add a log entry</h2>
+      <form method="post" action="{% url 'student_logs' %}" id="logForm">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2">
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.work_date.id_for_label }}">Work date</label>
+          {{ form.work_date }}
+          {% for error in form.work_date.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.clock_in.id_for_label }}">Clock in</label>
+          {{ form.clock_in }}
+          {% for error in form.clock_in.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.clock_out.id_for_label }}">Clock out</label>
+          {{ form.clock_out }}
+          {% for error in form.clock_out.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          <div class="invalid-feedback" id="clockOutError">Clock-out must be later than clock-in and within 16 hours.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.tasks.id_for_label }}">Tasks rendered</label>
+          {{ form.tasks }}
+          {% for error in form.tasks.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          <div class="invalid-feedback" id="tasksError">Please describe at least 10 characters of work.</div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 fw-semibold">Save log</button>
+        <p class="form-text mb-0 mt-2">One log per work date. You can delete a log while it is still pending.</p>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="ojt-card h-100">
+      <div class="card-header py-3">
+        <div class="row g-2 align-items-center">
+          <div class="col-md-5">
+            <input type="search" id="logSearch" class="form-control form-control-sm"
+                   placeholder="Search tasks or remarks..." autocomplete="off">
+          </div>
+          <div class="col-md-4">
+            <select id="logStatusFilter" class="form-select form-select-sm">
+              {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-md-3 text-md-end">
+            <span class="small text-secondary">Showing <strong id="logsCount">{{ logs|length }}</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="logsTableWrap" class="table-responsive"
+           data-api-url="{% url 'student_logs_api' %}">
+        <table class="table align-middle mb-0" id="logsTable">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>In / Out</th>
+              <th>Hours</th>
+              <th>Tasks</th>
+              <th>Status</th>
+              <th>Reviewer remarks</th>
+              <th class="text-end">Action</th>
+            </tr>
+          </thead>
+          <tbody id="logsTableBody">
+            {% for log in logs %}
+              <tr data-log-id="{{ log.pk }}" class="{% if log.status != 'PENDING' %}row-muted{% endif %}">
+                <td class="text-nowrap">{{ log.work_date|date:"M d, Y" }}</td>
+                <td class="text-nowrap small">
+                  {{ log.clock_in|time:"H:i" }} &ndash; {{ log.clock_out|time:"H:i" }}
+                </td>
+                <td class="fw-semibold text-nowrap">{{ log.hours_rendered|floatformat:2 }}h</td>
+                <td class="small text-truncate-cell">{{ log.tasks }}</td>
+                <td>{% include "partials/status_badge.html" with status=log.status label=log.get_status_display %}</td>
+                <td class="small text-truncate-cell text-secondary">{{ log.remarks|default:"—" }}</td>
+                <td class="text-end">
+                  {% if log.status == 'PENDING' %}
+                    <button type="button" class="btn btn-sm btn-outline-danger js-delete-log"
+                            data-url="{% url 'student_log_delete_api' log.pk %}">Delete</button>
+                  {% else %}
+                    <span class="text-secondary small">Locked</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="empty-state">No logs found for this filter.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/student_logs.js' %}"></script>
+{% endblock %}

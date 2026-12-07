@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Student Dashboard &middot; OJT Manager{% endblock %}
+
+{% block content %}
+<div id="studentDashboard" data-api-url="{% url 'student_dashboard_api' %}">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+      <h1 class="h3 page-heading mb-1">{{ profile.user.full_name }}</h1>
+      <p class="page-subheading mb-0">
+        {{ profile.student_number }} &middot; {{ profile.program }} &middot; {{ profile.company }}
+      </p>
+      <p class="page-subheading mb-0 small">
+        Advisor: {{ profile.advisor.full_name }} &middot;
+        {{ profile.start_date|date:"M d, Y" }} &ndash; {{ profile.end_date|date:"M d, Y" }}
+      </p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <span class="text-secondary small">Risk status</span>
+      <span id="riskBadge" class="badge-status badge-risk-{{ risk }}">{{ risk|capfirst }}</span>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-lg-7">
+      <div class="ojt-card p-3 p-md-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div class="fw-bold text-navy">Overall completion</div>
+          <div class="small text-secondary">
+            <span id="approvedHoursText">{{ approved_hours|floatformat:1 }}</span> /
+            {{ profile.required_hours }} hours approved
+          </div>
+        </div>
+        <div class="progress ojt-progress mb-2" role="progressbar"
+             aria-label="OJT completion" aria-valuemin="0" aria-valuemax="100"
+             aria-valuenow="{{ progress_percent }}">
+          <div id="overallProgressBar" class="progress-bar" style="width: {{ progress_percent }}%">
+            {{ progress_percent }}%
+          </div>
+        </div>
+        <div class="d-flex flex-wrap gap-3 small text-secondary mb-3">
+          <span>Expected by today: <strong id="expectedHoursText">{{ expected_hours|floatformat:1 }}</strong> h</span>
+          <span>Remaining: <strong id="remainingHoursText">{{ remaining_hours|floatformat:1 }}</strong> h</span>
+          <span>Risk: <strong id="riskText">{{ risk|capfirst }}</strong></span>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6 col-md-3">
+            <div class="border rounded-3 p-2 text-center h-100">
+              <div class="stat-label">Approved</div>
+              <div class="fw-bold text-success" id="approvedStat">{{ approved_hours|floatformat:1 }}h</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="border rounded-3 p-2 text-center h-100">
+              <div class="stat-label">Pending</div>
+              <div class="fw-bold text-warning" id="pendingStat">{{ pending_hours|floatformat:1 }}h</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="border rounded-3 p-2 text-center h-100">
+              <div class="stat-label">Rejected</div>
+              <div class="fw-bold text-danger" id="rejectedStat">{{ rejected_hours|floatformat:1 }}h</div>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="border rounded-3 p-2 text-center h-100">
+              <div class="stat-label">Remaining</div>
+              <div class="fw-bold text-navy" id="remainingStat">{{ remaining_hours|floatformat:1 }}h</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="ojt-card p-3 p-md-4 h-100">
+        <div class="fw-bold text-navy mb-2">Hours breakdown</div>
+        <div class="chart-wrap chart-sm">
+          <canvas id="hoursDonut" aria-label="Hours breakdown chart" role="img"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-12">
+      <div class="ojt-card p-3 p-md-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <div class="fw-bold text-navy">Weekly rendered hours (last 8 weeks)</div>
+          <a href="{% url 'student_logs' %}" class="btn btn-sm btn-outline-primary">Manage logs</a>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="weeklyChart" aria-label="Weekly rendered hours chart" role="img"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="ojt-card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center py-3">
+          <span>Recent daily logs</span>
+          <a href="{% url 'student_logs' %}" class="small">View all</a>
+        </div>
+        <div class="table-responsive">
+          <table class="table align-middle mb-0">
+            <thead>
+              <tr><th>Date</th><th>Hours</th><th>Status</th><th>Tasks</th></tr>
+            </thead>
+            <tbody>
+              {% for log in recent_logs %}
+                <tr>
+                  <td class="text-nowrap">{{ log.work_date|date:"M d" }}</td>
+                  <td class="fw-semibold">{{ log.hours_rendered|floatformat:2 }}h</td>
+                  <td>{% include "partials/status_badge.html" with status=log.status label=log.get_status_display %}</td>
+                  <td class="text-truncate-cell small text-secondary">{{ log.tasks }}</td>
+                </tr>
+              {% empty %}
+                <tr><td colspan="4" class="empty-state">No logs yet. <a href="{% url 'student_logs' %}">Add your first log</a>.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="ojt-card h-100">
+        <div class="card-header d-flex justify-content-between align-items-center py-3">
+          <span>Recent submissions</span>
+          <a href="{% url 'student_submissions' %}" class="small">Upload</a>
+        </div>
+        <ul class="list-group list-group-flush list-hover">
+          {% for sub in recent_submissions %}
+            <li class="list-group-item d-flex justify-content-between align-items-start gap-2">
+              <div class="me-2">
+                <div class="fw-semibold small">{{ sub.title }}</div>
+                <div class="text-secondary small">
+                  {{ sub.get_kind_display }}{% if sub.week_number %} &middot; Week {{ sub.week_number }}{% endif %}
+                </div>
+              </div>
+              <div class="text-end">
+                {% include "partials/status_badge.html" with status=sub.status label=sub.get_status_display %}
+                <div class="small mt-1">
+                  <a href="{{ sub.get_download_url }}" target="_blank" rel="noopener">PDF</a>
+                </div>
+              </div>
+            </li>
+          {% empty %}
+            <li class="list-group-item empty-state">No submissions yet.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mt-4">
+    <a href="{% url 'student_logs' %}" class="btn btn-primary">Log today&rsquo;s hours</a>
+    <a href="{% url 'student_submissions' %}" class="btn btn-outline-primary">Upload weekly report</a>
+    <span class="ms-auto small text-secondary align-self-center">
+      Pending logs: <strong id="pendingLogCount">{{ pending_log_count }}</strong> &middot;
+      Pending submissions: <strong>{{ pending_submission_count }}</strong>
+    </span>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/chart.umd.min.js' %}"></script>
+<script src="{% static 'js/student_dashboard.js' %}"></script>
+{% endblock %}

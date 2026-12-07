@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}OJT Manager &middot; Internship &amp; Capstone Tracking{% endblock %}
+
+{% block content %}
+<section class="ojt-hero mb-4">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-7">
+      <span class="badge text-bg-warning text-dark fw-semibold mb-2">Web Design Final Project</span>
+      <h1 class="display-5 mb-2">Automated Internship &amp; Capstone Tracking System</h1>
+      <p class="lead mb-3" style="color:#d7e3ee;">
+        One centralized portal for OJT hours, daily progress logs, document submissions,
+        and faculty supervisor evaluations.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'login' %}" class="btn btn-warning fw-semibold px-4">Sign in</a>
+        <a href="{% url 'register' %}" class="btn btn-outline-light px-4">Create a student account</a>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="row g-3">
+        <div class="col-sm-6">
+          <div class="role-card p-3">
+            <div class="role-title mb-2">Student Trainee</div>
+            <ul>
+              <li>Daily task logs</li>
+              <li>Clock-in / clock-out</li>
+              <li>Weekly PDF reports</li>
+              <li>Live completion progress</li>
+            </ul>
+          </div>
+        </div>
+        <div class="col-sm-6">
+          <div class="role-card p-3">
+            <div class="role-title mb-2">Advisor / Mentor</div>
+            <ul>
+              <li>Review daily logs</li>
+              <li>Approve rendered hours</li>
+              <li>Grade milestone submissions</li>
+              <li>Filter students by risk</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="ojt-card p-4 h-100">
+      <div class="stat-card stat-accent-navy mb-3"><div class="stat-icon">01</div></div>
+      <h2 class="h5 fw-bold">Accurate hour tracking</h2>
+      <p class="text-secondary mb-0">Clock timestamps are converted into rendered hours by the backend ORM &mdash; never trusted from the client.</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="ojt-card p-4 h-100">
+      <div class="stat-card stat-accent-amber mb-3"><div class="stat-icon">02</div></div>
+      <h2 class="h5 fw-bold">Review &amp; evaluation</h2>
+      <p class="text-secondary mb-0">Advisors approve logs, grade weekly reports and milestones, and spot at-risk trainees instantly.</p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="ojt-card p-4 h-100">
+      <div class="stat-card mb-3"><div class="stat-icon">03</div></div>
+      <h2 class="h5 fw-bold">Secure by design</h2>
+      <p class="text-secondary mb-0">PBKDF2 password hashing, CSRF-protected AJAX, escaped output and validated PDF uploads.</p>
+    </div>
+  </div>
+</div>
+
+<div class="ojt-card p-3 p-md-4">
+  <div class="d-flex flex-wrap gap-3 align-items-center justify-content-between">
+    <div>
+      <div class="fw-bold text-navy">Demo credentials</div>
+      <div class="text-secondary small">Run <span class="mono">python manage.py seed_demo</span> then sign in with any account below.</div>
+    </div>
+    <div class="row g-2 w-100">
+      <div class="col-md-6">
+        <div class="border rounded-3 p-3 h-100">
+          <div class="fw-semibold mb-1">Student</div>
+          <div class="mono">student1 &nbsp;/&nbsp; Student#2026</div>
+        </div>
+      </div>
+      <div class="col-md-6">
+        <div class="border rounded-3 p-3 h-100">
+          <div class="fw-semibold mb-1">Advisor</div>
+          <div class="mono">advisor1 &nbsp;/&nbsp; Advisor#2026</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

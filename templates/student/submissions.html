@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Submissions &middot; OJT Manager{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <h1 class="h3 page-heading mb-1">Weekly reports &amp; milestones</h1>
+    <p class="page-subheading mb-0">Upload PDF documents for advisor review and grading.</p>
+  </div>
+  <span class="badge text-bg-light border">PDF only &middot; max 5 MB</span>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="ojt-card p-3 p-md-4">
+      <h2 class="h6 fw-bold text-navy mb-3">Upload a document</h2>
+      <form method="post" action="{% url 'student_submissions' %}" enctype="multipart/form-data"
+            id="submissionForm" data-max-size="5242880">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2">
+            {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+          </div>
+        {% endif %}
+
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.kind.id_for_label }}">Submission type</label>
+          {{ form.kind }}
+          {% for error in form.kind.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.week_number.id_for_label }}">Week number</label>
+          {{ form.week_number }}
+          {% for error in form.week_number.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          <div class="form-text">Required for weekly reports. Leave blank for milestones.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.title.id_for_label }}">Title</label>
+          {{ form.title }}
+          {% for error in form.title.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="{{ form.file.id_for_label }}">PDF file</label>
+          {{ form.file }}
+          {% for error in form.file.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          <div class="invalid-feedback" id="fileError">Please choose a valid PDF file no larger than 5 MB.</div>
+        </div>
+        <button type="submit" class="btn btn-primary w-100 fw-semibold">Upload document</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="ojt-card h-100">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+        <span>My submissions</span>
+        <form method="get" class="d-flex align-items-center gap-2">
+          <label class="small text-secondary mb-0" for="kindFilter">Filter</label>
+          <select id="kindFilter" name="kind" class="form-select form-select-sm" onchange="this.form.submit()">
+            {% for value, label in kind_choices %}
+              <option value="{{ value }}" {% if kind_filter == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </form>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Title</th>
+              <th>Type</th>
+              <th>Submitted</th>
+              <th>Size</th>
+              <th>Status</th>
+              <th>Score</th>
+              <th class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sub in submissions %}
+              <tr>
+                <td class="fw-semibold small">{{ sub.title }}</td>
+                <td class="small text-nowrap">
+                  {{ sub.get_kind_display }}{% if sub.week_number %}<br><span class="text-secondary">Week {{ sub.week_number }}</span>{% endif %}
+                </td>
+                <td class="small text-nowrap">{{ sub.submitted_at|date:"M d, Y" }}</td>
+                <td class="small text-nowrap">{{ sub.file_size_display }}</td>
+                <td>{% include "partials/status_badge.html" with status=sub.status label=sub.get_status_display %}</td>
+                <td class="small fw-semibold">{% if sub.score is not None %}{{ sub.score|floatformat:2 }}{% else %}&mdash;{% endif %}</td>
+                <td class="text-end text-nowrap">
+                  <button type="button" class="btn btn-sm btn-outline-primary js-view-submission"
+                          data-detail-url="{% url 'submission_detail_api' sub.pk %}">View</button>
+                  <a class="btn btn-sm btn-outline-secondary" href="{{ sub.get_download_url }}"
+                     target="_blank" rel="noopener">PDF</a>
+                  {% if sub.status == 'PENDING' %}
+                    <button type="button" class="btn btn-sm btn-outline-danger js-delete-submission"
+                            data-url="{% url 'student_submission_delete_api' sub.pk %}">Delete</button>
+                  {% endif %}
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="7" class="empty-state">No submissions yet. Upload your first weekly report.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Async detail modal -->
+<div class="modal fade" id="submissionModal" tabindex="-1" aria-labelledby="submissionModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="submissionModalLabel">Submission details</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div id="submissionModalError" class="alert alert-danger d-none"></div>
+        <dl class="row mb-0">
+          <dt class="col-sm-4">Title</dt><dd class="col-sm-8" id="mdTitle">&mdash;</dd>
+          <dt class="col-sm-4">Type</dt><dd class="col-sm-8" id="mdKind">&mdash;</dd>
+          <dt class="col-sm-4">Status</dt><dd class="col-sm-8" id="mdStatus">&mdash;</dd>
+          <dt class="col-sm-4">Score</dt><dd class="col-sm-8" id="mdScore">&mdash;</dd>
+          <dt class="col-sm-4">Submitted</dt><dd class="col-sm-8" id="mdSubmitted">&mdash;</dd>
+          <dt class="col-sm-4">Reviewed by</dt><dd class="col-sm-8" id="mdReviewedBy">&mdash;</dd>
+          <dt class="col-sm-4">Feedback</dt><dd class="col-sm-8" id="mdFeedback">&mdash;</dd>
+        </dl>
+      </div>
+      <div class="modal-footer">
+        <a href="#" class="btn btn-outline-primary" id="mdDownload" target="_blank" rel="noopener">Open PDF</a>
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/student_submissions.js' %}"></script>
+{% endblock %}

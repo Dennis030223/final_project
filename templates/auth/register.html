@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Create account &middot; OJT Manager{% endblock %}
+
+{% block content %}
+<div class="auth-shell py-2">
+  <div class="ojt-card p-4 p-md-5 auth-card-wide">
+    <div class="mb-4">
+      <h1 class="h3 page-heading mb-1">Create a student account</h1>
+      <p class="page-subheading mb-0">Advisor accounts are provisioned by the program coordinator.</p>
+    </div>
+
+    <form method="post" action="{% url 'register' %}" id="registerForm">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+          {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+      {% endif %}
+
+      <h2 class="h6 text-uppercase text-secondary fw-bold mb-3">Account</h2>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.first_name.id_for_label }}">First name</label>
+          {{ form.first_name }}
+          {% for error in form.first_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.last_name.id_for_label }}">Last name</label>
+          {{ form.last_name }}
+          {% for error in form.last_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.username.id_for_label }}">Username</label>
+          {{ form.username }}
+          {% for error in form.username.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.email.id_for_label }}">Email</label>
+          {{ form.email }}
+          {% for error in form.email.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.password1.id_for_label }}">Password</label>
+          {{ form.password1 }}
+          {% for error in form.password1.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          <div class="form-text">At least 8 characters, not entirely numeric.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.password2.id_for_label }}">Confirm password</label>
+          {{ form.password2 }}
+          {% for error in form.password2.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+          <div class="invalid-feedback" id="passwordMatchError">Passwords do not match.</div>
+        </div>
+      </div>
+
+      <h2 class="h6 text-uppercase text-secondary fw-bold mb-3">OJT placement</h2>
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.student_number.id_for_label }}">Student number</label>
+          {{ form.student_number }}
+          {% for error in form.student_number.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.program.id_for_label }}">Program</label>
+          {{ form.program }}
+          {% for error in form.program.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.company.id_for_label }}">Company / Industry partner</label>
+          {{ form.company }}
+          {% for error in form.company.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.industry_mentor.id_for_label }}">Industry mentor</label>
+          {{ form.industry_mentor }}
+          {% for error in form.industry_mentor.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.advisor.id_for_label }}">Faculty advisor</label>
+          {{ form.advisor }}
+          {% for error in form.advisor.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.required_hours.id_for_label }}">Required OJT hours</label>
+          {{ form.required_hours }}
+          {% for error in form.required_hours.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.start_date.id_for_label }}">Start date</label>
+          {{ form.start_date }}
+          {% for error in form.start_date.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="{{ form.end_date.id_for_label }}">End date</label>
+          {{ form.end_date }}
+          {% for error in form.end_date.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Create account</button>
+    </form>
+
+    <div class="text-center mt-4 small text-secondary">
+      Already registered? <a href="{% url 'login' %}">Sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  (function () {
+    const form = document.getElementById("registerForm");
+    const p1 = document.getElementById("id_password1");
+    const p2 = document.getElementById("id_password2");
+    const error = document.getElementById("passwordMatchError");
+    if (!form || !p1 || !p2) return;
+    function check() {
+      if (p2.value && p1.value !== p2.value) {
+        p2.setCustomValidity("Passwords do not match.");
+        p2.classList.add("is-invalid");
+        if (error) error.classList.add("d-block");
+      } else {
+        p2.setCustomValidity("");
+        p2.classList.remove("is-invalid");
+        if (error) error.classList.remove("d-block");
+      }
+    }
+    p1.addEventListener("input", check);
+    p2.addEventListener("input", check);
+    form.addEventListener("submit", check);
+  })();
+</script>
+{% endblock %}

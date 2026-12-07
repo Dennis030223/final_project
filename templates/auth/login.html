@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Sign in &middot; OJT Manager{% endblock %}
+
+{% block content %}
+<div class="auth-shell">
+  <div class="ojt-card p-4 p-md-5 auth-card">
+    <div class="mb-4">
+      <h1 class="h3 page-heading mb-1">Welcome back</h1>
+      <p class="page-subheading mb-0">Sign in to track OJT hours and submissions.</p>
+    </div>
+
+    <form method="post" action="{% url 'login' %}" autocomplete="on">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="alert alert-danger">
+          {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {% for error in form.username.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+        {% for error in form.password.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+      </div>
+
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Sign in</button>
+    </form>
+
+    <div class="text-center mt-4 small text-secondary">
+      No account yet? <a href="{% url 'register' %}">Register as a student trainee</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
